@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "VoAgentic",
+  "version": "1.0.0",
+  "description": "智能网页阅读助手，让AI帮你理解任何网页内容",
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "storage",
+    "scripting",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "VoAgentic"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

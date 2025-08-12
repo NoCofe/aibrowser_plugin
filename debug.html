@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Reader - 调试信息</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 AI Reader 调试信息</h1>
+        
+        <div id="chromeVersion" class="status info">检查中...</div>
+        <div id="sidePanelSupport" class="status info">检查中...</div>
+        <div id="permissions" class="status info">检查中...</div>
+        <div id="serverStatus" class="status info">检查中...</div>
+        
+        <h3>🧪 功能测试</h3>
+        <button onclick="testSidePanel()">测试侧边栏 API</button>
+        <button onclick="testServer()">测试服务端连接</button>
+        <button onclick="testPermissions()">测试权限</button>
+        
+        <h3>📋 详细信息</h3>
+        <pre id="details">加载中...</pre>
+        
+        <h3>💡 解决方案</h3>
+        <div id="solutions"></div>
+    </div>
+    
+    <script>
+        async function checkAll() {
+            const details = [];
+            
+            // 检查 Chrome 版本
+            const userAgent = navigator.userAgent;
+            const chromeMatch = userAgent.match(/Chrome\/(\d+)/);
+            const chromeVersion = chromeMatch ? parseInt(chromeMatch[1]) : 0;
+            
+            details.push(`Chrome 版本: ${chromeVersion}`);
+            details.push(`User Agent: ${userAgent}`);
+            
+            if (chromeVersion >= 114) {
+                document.getElementById('chromeVersion').className = 'status success';
+                document.getElementById('chromeVersion').textContent = `✅ Chrome 版本 ${chromeVersion} (支持侧边栏)`;
+            } else {
+                document.getElementById('chromeVersion').className = 'status error';
+                document.getElementById('chromeVersion').textContent = `❌ Chrome 版本 ${chromeVersion} (需要 114+)`;
+            }
+            
+            // 检查侧边栏 API 支持
+            if (chrome.sidePanel) {
+                document.getElementById('sidePanelSupport').className = 'status success';
+                document.getElementById('sidePanelSupport').textContent = '✅ 侧边栏 API 可用';
+                details.push('侧边栏 API: 可用');
+            } else {
+                document.getElementById('sidePanelSupport').className = 'status error';
+                document.getElementById('sidePanelSupport').textContent = '❌ 侧边栏 API 不可用';
+                details.push('侧边栏 API: 不可用');
+            }
+            
+            // 检查权限
+            try {
+                const permissions = await chrome.permissions.getAll();
+                details.push(`权限: ${JSON.stringify(permissions, null, 2)}`);
+                
+                if (permissions.permissions.includes('sidePanel')) {
+                    document.getElementById('permissions').className = 'status success';
+                    document.getElementById('permissions').textContent = '✅ 侧边栏权限已授予';
+                } else {
+                    document.getElementById('permissions').className = 'status warning';
+                    document.getElementById('permissions').textContent = '⚠️ 侧边栏权限未授予';
+                }
+            } catch (error) {
+                document.getElementById('permissions').className = 'status error';
+                document.getElementById('permissions').textContent = `❌ 权限检查失败: ${error.message}`;
+                details.push(`权限检查错误: ${error.message}`);
+            }
+            
+            // 检查服务端
+            try {
+                const response = await fetch('http://localhost:3001/health');
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('serverStatus').className = 'status success';
+                    document.getElementById('serverStatus').textContent = '✅ 服务端连接正常';
+                    details.push(`服务端状态: ${JSON.stringify(data, null, 2)}`);
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                document.getElementById('serverStatus').className = 'status error';
+                document.getElementById('serverStatus').textContent = `❌ 服务端连接失败: ${error.message}`;
+                details.push(`服务端错误: ${error.message}`);
+            }
+            
+            document.getElementById('details').textContent = details.join('\n');
+            
+            // 生成解决方案
+            generateSolutions();
+        }
+        
+        function generateSolutions() {
+            const solutions = [];
+            
+            if (document.getElementById('chromeVersion').className.includes('error')) {
+                solutions.push('🔄 请更新 Chrome 浏览器到最新版本 (114+)');
+            }
+            
+            if (document.getElementById('sidePanelSupport').className.includes('error')) {
+                solutions.push('🔄 请更新 Chrome 浏览器，侧边栏功能需要 Chrome 114+');
+            }
+            
+            if (document.getElementById('permissions').className.includes('warning')) {
+                solutions.push('🔄 请重新加载扩展：chrome://extensions/ → 找到 AI Reader → 点击重新加载');
+            }
+            
+            if (document.getElementById('serverStatus').className.includes('error')) {
+                solutions.push('🔄 请启动服务端：cd server && npm start');
+            }
+            
+            if (solutions.length === 0) {
+                solutions.push('✅ 所有检查都通过了！如果仍有问题，请尝试重新加载扩展。');
+            }
+            
+            document.getElementById('solutions').innerHTML = solutions.map(s => `<div class="status info">${s}</div>`).join('');
+        }
+        
+        async function testSidePanel() {
+            try {
+                const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+                await chrome.sidePanel.open({ tabId: tab.id });
+                alert('✅ 侧边栏测试成功！');
+            } catch (error) {
+                alert(`❌ 侧边栏测试失败: ${error.message}`);
+            }
+        }
+        
+        async function testServer() {
+            try {
+                const response = await fetch('http://localhost:3001/health');
+                const data = await response.json();
+                alert(`✅ 服务端测试成功: ${JSON.stringify(data)}`);
+            } catch (error) {
+                alert(`❌ 服务端测试失败: ${error.message}`);
+            }
+        }
+        
+        async function testPermissions() {
+            try {
+                const permissions = await chrome.permissions.getAll();
+                alert(`权限信息: ${JSON.stringify(permissions, null, 2)}`);
+            } catch (error) {
+                alert(`❌ 权限测试失败: ${error.message}`);
+            }
+        }
+        
+        // 页面加载时自动检查
+        checkAll();
+    </script>
+</body>
+</html>
